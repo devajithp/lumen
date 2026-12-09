@@ -6,15 +6,15 @@ I'm building it to learn DevOps (Docker, CI/CD, deployment, monitoring) on a rea
 
 ## Stack
 
-| Part | Technology |
-|---|---|
-| Frontend | Next.js (App Router), TypeScript |
-| Backend | Node.js, Express, REST API, TypeScript |
-| Database | MongoDB |
-| Media storage | S3-compatible object storage (MinIO locally) |
-| Background jobs | BullMQ + Redis |
-| Containers | Docker, Docker Compose |
-| CI/CD | GitHub Actions |
+| Part            | Technology                                   |
+| --------------- | -------------------------------------------- |
+| Frontend        | Next.js (App Router), TypeScript             |
+| Backend         | Node.js, Express, REST API, TypeScript       |
+| Database        | MongoDB                                      |
+| Media storage   | S3-compatible object storage (MinIO locally) |
+| Background jobs | BullMQ + Redis                               |
+| Containers      | Docker, Docker Compose                       |
+| CI/CD           | GitHub Actions                               |
 
 ## Planned structure
 
