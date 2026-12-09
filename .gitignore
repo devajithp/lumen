@@ -1,0 +1,51 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Build output
+dist/
+build/
+.next/
+out/
+coverage/
+*.tsbuildinfo
+
+# Environment and secrets (commit .env.example only)
+.env
+.env.*
+!.env.example
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+pnpm-debug.log*
+yarn-debug.log*
+
+# Local data (Docker volumes, uploads, database dumps)
+data/
+uploads/
+*.dump
+mongo-data/
+minio-data/
+
+# Editor and OS files
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+Thumbs.db
+
+# Tooling caches
+.turbo/
+.eslintcache
+.cache/
+
+# Terraform (later epics)
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+
+# Claude Code local settings
+.claude/settings.local.json
