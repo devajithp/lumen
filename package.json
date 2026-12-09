@@ -1,0 +1,16 @@
+{
+  "name": "lumen",
+  "version": "0.0.0",
+  "description": "Photo and video sharing app (Next.js, Express, MongoDB)",
+  "scripts": {},
+  "devEngines": {
+    "packageManager": {
+      "name": "pnpm",
+      "version": "12.28.0",
+      "onFail": "download"
+    }
+  },
+  "packageManager": "pnpm@12.28.0",
+  "type": "module",
+  "private": true
+}
