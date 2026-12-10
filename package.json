@@ -4,7 +4,7 @@
   "description": "Photo and video sharing app (Next.js, Express, MongoDB)",
   "scripts": {
     "prepare": "husky",
-    "lint": "eslint .",
+    "lint": "eslint . && pnpm --filter @lumen/web lint",
     "lint:fix": "eslint . --fix",
     "format": "prettier --write .",
     "format:check": "prettier --check ."

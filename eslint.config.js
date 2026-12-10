@@ -11,6 +11,7 @@ export default defineConfig([
     '**/build/**',
     '**/.next/**',
     '**/coverage/**',
+    'apps/web/**',
   ]),
   js.configs.recommended,
   tseslint.configs.recommended,
