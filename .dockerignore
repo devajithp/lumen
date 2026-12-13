@@ -1,0 +1,6 @@
+ .git
+  notes
+  **/node_modules
+  **/dist
+  **/.next
+  **/.env*
