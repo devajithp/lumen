@@ -10,14 +10,10 @@ COPY apps/web/next.config.ts ./apps/web/
 RUN pnpm --filter ./apps/web... build
 
 FROM node:22-slim
-RUN corepack enable
 WORKDIR /app
-COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
-COPY apps/web/package.json ./apps/web/
-RUN pnpm install --prod --ignore-scripts --frozen-lockfile --filter ./apps/web... && rm -rf /root/.cache
 COPY --from=build /app/apps/web/.next/standalone ./
 COPY --from=build /app/apps/web/.next/static ./apps/web/.next/static
-COPY apps/web/package.json ./apps/web/
 WORKDIR /app/apps/web
+ENV HOSTNAME=0.0.0.0
 USER node
 CMD ["node", "server.js"]
