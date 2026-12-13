@@ -3,7 +3,6 @@ import { z } from 'zod';
 
 const envSchema = z.object({
   PORT: z.coerce.number().int().positive().default(4000),
-  MONGO_URL: z.string().min(1, 'MONGO_URL is required'),
 });
 
 const result = envSchema.safeParse(process.env);
