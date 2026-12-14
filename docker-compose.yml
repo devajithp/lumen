@@ -1,0 +1,34 @@
+services:
+  web:
+    build:
+      context: .
+      dockerfile: ./apps/web/Dockerfile
+    ports:
+      - '3000:3000'
+    env_file:
+      - ./apps/web/.env.local
+    # "environment" overrides env_file. Inside Compose, use service names, not localhost.
+    environment:
+      API_URL: http://api:4000
+    depends_on:
+      - api
+  api:
+    build:
+      context: .
+      dockerfile: ./apps/api/Dockerfile
+    ports:
+      - '4000:4000'
+    env_file:
+      - ./apps/api/.env
+    environment:
+      MONGO_URI: mongodb://mongo:27017/lumen
+    depends_on:
+      - mongo
+  mongo:
+    image: mongo:latest
+    ports:
+      - '27017:27017'
+    volumes:
+      - mongo-data:/data/db
+volumes:
+  mongo-data:
