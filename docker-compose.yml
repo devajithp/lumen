@@ -6,7 +6,8 @@ services:
     ports:
       - '3000:3000'
     env_file:
-      - ./apps/web/.env.local
+      - path: ./apps/web/.env.local
+        required: false # optional: the values Compose needs are set below
     # "environment" overrides env_file. Inside Compose, use service names, not localhost.
     environment:
       API_URL: http://api:4000
@@ -19,16 +20,23 @@ services:
     ports:
       - '4000:4000'
     env_file:
-      - ./apps/api/.env
+      - path: ./apps/api/.env
+        required: false # optional: the values Compose needs are set below
     environment:
-      MONGO_URI: mongodb://mongo:27017/lumen
+      # User and password come from .env in the project root
+      MONGO_URI: mongodb://${MONGO_ROOT_USER}:${MONGO_ROOT_PASSWORD}@mongo:27017/lumen?authSource=admin
     depends_on:
       - mongo
   mongo:
     image: mongo:latest
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_ROOT_USER:?set it in .env, see .env.example}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD:?set it in .env, see .env.example}
     ports:
       - '27017:27017'
     volumes:
       - mongo-data:/data/db
+      - mongo-config:/data/configdb
 volumes:
   mongo-data:
+  mongo-config:
