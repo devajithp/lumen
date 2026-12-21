@@ -16,3 +16,14 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm lint
       - run: pnpm format:check
+  type-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: corepack enable # makes the pnpm version from package.json available
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm # saves downloaded packages between runs
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm type-check
