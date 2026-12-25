@@ -50,3 +50,52 @@ jobs:
             ghcr.io/devajithp/lumen-web:latest
           cache-from: type=gha
           cache-to: type=gha,mode=max
+  deploy:
+    runs-on: ubuntu-latest
+    needs: [build-api, build-web]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up SSH key and known host
+        env:
+          SSH_KEY: ${{ secrets.STAGING_SSH_KEY }}
+          HOST: ${{ secrets.STAGING_HOST }}
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          ssh-keyscan -H "$HOST" >> ~/.ssh/known_hosts
+
+      - name: Check the SSH connection
+        env:
+          HOST: ${{ secrets.STAGING_HOST }}
+          USER_NAME: ${{ secrets.STAGING_USER }}
+        run: ssh -i ~/.ssh/deploy_key "$USER_NAME@$HOST" "docker compose -f ~/lumen/docker-compose.prod.yml ps"
+
+      - name: Copy the Compose file to the server
+        env:
+          HOST: ${{ secrets.STAGING_HOST }}
+          USER_NAME: ${{ secrets.STAGING_USER }}
+        run: scp -i ~/.ssh/deploy_key docker-compose.prod.yml "$USER_NAME@$HOST:~/lumen/docker-compose.prod.yml"
+
+      - name: Pull the new images and restart
+        env:
+          HOST: ${{ secrets.STAGING_HOST }}
+          USER_NAME: ${{ secrets.STAGING_USER }}
+        run: |
+          ssh -i ~/.ssh/deploy_key "$USER_NAME@$HOST" "cd ~/lumen && docker compose -f docker-compose.prod.yml pull && docker compose -f docker-compose.prod.yml up -d"
+
+      - name: Health check
+        env:
+          HOST: ${{ secrets.STAGING_HOST }}
+        run: |
+          for i in $(seq 1 12); do
+            if curl -fsS "http://$HOST/" | grep -q "API: ok"; then
+              echo "Staging is healthy"
+              exit 0
+            fi
+            echo "Not ready yet (attempt $i of 12), waiting..."
+            sleep 5
+          done
+          echo "Health check failed: the page never showed 'API: ok'"
+          exit 1
