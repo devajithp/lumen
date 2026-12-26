@@ -3,8 +3,27 @@ import argon from 'argon2';
 import User from '../models/user.js';
 import zod from 'zod';
 import rateLimit from 'express-rate-limit';
+import mongoose from 'mongoose';
+import {
+  REFRESH_TOKEN_MAX_AGE_MS,
+  createAccessToken,
+  createRefreshToken,
+  hashToken,
+  verifyRefreshToken,
+} from '../helpers/token-helpers.js';
+import Session from '../models/session.js';
 
 const authRouter = express.Router();
+
+// The refresh token lives only in this cookie, which JavaScript cannot read.
+// path: '/auth' means the browser sends it only to the auth routes.
+const REFRESH_COOKIE = 'refreshToken';
+const refreshCookieOptions = {
+  httpOnly: true,
+  secure: process.env.NODE_ENV === 'production',
+  sameSite: 'strict' as const,
+  path: '/auth',
+};
 
 // Limit login attempts only, so people can still register and use other routes
 const loginLimiter = rateLimit({
@@ -41,7 +60,22 @@ authRouter.post('/login', loginLimiter, async (req, res) => {
   if (!isValid) {
     return res.status(400).json({ error: 'Invalid email or password' });
   }
-  res.status(200).json({ message: 'Login successful' });
+  const userId = user._id.toString();
+  // Create the id first so the refresh token can carry it (sid), then save the hash.
+  const sessionId = new mongoose.Types.ObjectId();
+  const refreshToken = createRefreshToken({ userId, sid: sessionId.toString() });
+  await Session.create({
+    _id: sessionId,
+    userId: user._id,
+    tokenHash: hashToken(refreshToken),
+    expiresAt: new Date(Date.now() + REFRESH_TOKEN_MAX_AGE_MS),
+  });
+  res.cookie(REFRESH_COOKIE, refreshToken, {
+    ...refreshCookieOptions,
+    maxAge: REFRESH_TOKEN_MAX_AGE_MS,
+  });
+  // The access token goes in the body only. The client keeps it in memory.
+  res.status(200).json({ message: 'Login successful', accessToken: createAccessToken({ userId }) });
 });
 
 authRouter.post('/register', async (req, res) => {
@@ -75,6 +109,54 @@ authRouter.post('/register', async (req, res) => {
       avatar: createdUser.avatar,
     },
   });
+});
+
+authRouter.post('/refresh', async (req, res) => {
+  const oldToken = req.cookies[REFRESH_COOKIE];
+  if (!oldToken) {
+    return res.status(401).json({ error: 'Refresh token missing' });
+  }
+  let payload;
+  try {
+    payload = verifyRefreshToken(oldToken);
+  } catch {
+    return res.status(401).json({ error: 'Invalid refresh token' });
+  }
+
+  // Rotate: swap the stored hash only if it still matches the token that was sent.
+  // One atomic update, so two requests with the same token cannot both succeed.
+  const newToken = createRefreshToken({ userId: payload.userId, sid: payload.sid });
+  const session = await Session.findOneAndUpdate(
+    { _id: payload.sid, tokenHash: hashToken(oldToken) },
+    { tokenHash: hashToken(newToken), expiresAt: new Date(Date.now() + REFRESH_TOKEN_MAX_AGE_MS) },
+  );
+  if (!session) {
+    // The session is gone, or this token was already rotated away: it is being reused.
+    // Revoke the whole session so a stolen copy stops working too.
+    await Session.deleteOne({ _id: payload.sid });
+    res.clearCookie(REFRESH_COOKIE, refreshCookieOptions);
+    return res.status(401).json({ error: 'Session is no longer valid' });
+  }
+
+  res.cookie(REFRESH_COOKIE, newToken, {
+    ...refreshCookieOptions,
+    maxAge: REFRESH_TOKEN_MAX_AGE_MS,
+  });
+  res.status(200).json({ accessToken: createAccessToken({ userId: payload.userId }) });
+});
+
+authRouter.post('/logout', async (req, res) => {
+  const token = req.cookies[REFRESH_COOKIE];
+  if (token) {
+    try {
+      const { sid } = verifyRefreshToken(token);
+      await Session.deleteOne({ _id: sid });
+    } catch {
+      // Expired or invalid token: there is no live session to revoke.
+    }
+  }
+  res.clearCookie(REFRESH_COOKIE, refreshCookieOptions);
+  res.status(204).send();
 });
 
 export default authRouter;
