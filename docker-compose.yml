@@ -25,8 +25,10 @@ services:
     environment:
       # User and password come from .env in the project root
       MONGO_URI: mongodb://${MONGO_ROOT_USER}:${MONGO_ROOT_PASSWORD}@mongo:27017/lumen?authSource=admin
+      REDIS_URL: redis://redis:6379
     depends_on:
       - mongo
+      - redis
   mongo:
     image: mongo:latest
     environment:

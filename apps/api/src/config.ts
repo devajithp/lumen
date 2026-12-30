@@ -13,6 +13,8 @@ const envSchema = z.object({
   S3_BUCKET: z.string().min(1),
   S3_ACCESS_KEY: z.string().min(1),
   S3_SECRET_KEY: z.string().min(1),
+  // Job queue for the video worker.
+  REDIS_URL: z.string().startsWith('redis').default('redis://localhost:6379'),
 });
 
 const result = envSchema.safeParse(process.env);
