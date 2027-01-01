@@ -15,6 +15,8 @@ const mediaSchema = new mongoose.Schema(
     height: Number,
     // Set by the video worker.
     thumbnailKey: String,
+    // The smaller MP4 for playback. `key` stays the original.
+    compressedKey: String,
   },
   { _id: false },
 );

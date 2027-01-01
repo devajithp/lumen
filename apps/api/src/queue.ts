@@ -1,12 +1,10 @@
 import { Queue } from 'bullmq';
-import { config } from './config.js';
-
-// The worker must listen on this same name.
-export const VIDEO_QUEUE = 'video';
+import { VIDEO_QUEUE } from './queue-name.js';
+import { sharedConfig } from './shared-config.js';
 
 export const videoQueue = new Queue(VIDEO_QUEUE, {
   // Do not hold commands in memory while disconnected.
-  connection: { url: config.REDIS_URL, enableOfflineQueue: false },
+  connection: { url: sharedConfig.REDIS_URL, enableOfflineQueue: false },
   defaultJobOptions: {
     attempts: 3,
     backoff: { type: 'exponential', delay: 5000 },
